@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AkustikKayıt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --accent: #00ffcc;
+    --accent2: #ff3366;
+    --text: #e8e8f0;
+    --muted: #4a4a6a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,204,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,204,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+    animation: gridMove 20s linear infinite;
+  }
+
+  @keyframes gridMove {
+    0% { background-position: 0 0; }
+    100% { background-position: 40px 40px; }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .header {
+    text-align: center;
+  }
+
+  .title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent), #0088ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Visualizer */
+  .viz-container {
+    background: var(--surface);
+    border: 1px solid rgba(0,255,204,0.1);
+    border-radius: 12px;
+    padding: 16px;
+    height: 120px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .viz-label {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid rgba(0,255,204,0.08);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.55rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  /* Record button */
+  .record-btn {
+    position: relative;
+    width: 100%;
+    padding: 20px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: linear-gradient(135deg, var(--accent), #0088ff);
+    color: #000;
+    overflow: hidden;
+  }
+
+  .record-btn.recording {
+    background: linear-gradient(135deg, var(--accent2), #ff8833);
+    animation: pulse-btn 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse-btn {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,51,102,0.4); }
+    50% { transform: scale(1.01); box-shadow: 0 0 0 8px rgba(255,51,102,0); }
+  }
+
+  .record-btn:active { transform: scale(0.98); }
+
+  /* Recording indicator */
+  .rec-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    margin-right: 8px;
+    animation: blink 0.8s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* Downloads */
+  .downloads {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .download-item {
+    background: var(--surface);
+    border: 1px solid rgba(0,255,204,0.15);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .download-info { flex: 1; }
+  .download-name { font-size: 0.75rem; color: var(--text); }
+  .download-size { font-size: 0.6rem; color: var(--muted); margin-top: 2px; }
+
+  .download-btn {
+    background: rgba(0,255,204,0.1);
+    border: 1px solid rgba(0,255,204,0.3);
+    color: var(--accent);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .download-btn:hover {
+    background: rgba(0,255,204,0.2);
+  }
+
+  .status {
+    text-align: center;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    min-height: 16px;
+  }
+
+  .status.active { color: var(--accent); }
+  .status.error { color: var(--accent2); }
+
+  .timer {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 800;
+    text-align: center;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+    min-height: 3rem;
+  }
+
+  .timer.recording { color: var(--accent2); }
+
+  .section-label {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: -12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title">AkustikKayıt</div>
+    <div class="subtitle">Oda Haritalama · WAV Kaydedici</div>
+  </div>
+
+  <div class="viz-container">
+    <div class="viz-label">Dalga Formu</div>
+    <canvas id="waveCanvas"></canvas>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="statDb">—</div>
+      <div class="stat-label">dB</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="statFreq">—</div>
+      <div class="stat-label">Hz Peak</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="statSr">44k</div>
+      <div class="stat-label">Sample Rate</div>
+    </div>
+  </div>
+
+  <div class="timer" id="timer">00:00</div>
+
+  <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+    ● Kaydı Başlat
+  </button>
+
+  <div class="status" id="status">Mikrofon erişimi için butona bas</div>
+
+  <div id="downloadsSection" style="display:none">
+    <div class="section-label">Kayıtlar</div>
+    <div class="downloads" id="downloads"></div>
+  </div>
+</div>
+
+<script>
+let mediaRecorder = null;
+let audioContext = null;
+let analyser = null;
+let stream = null;
+let chunks = [];
+let isRecording = false;
+let timerInterval = null;
+let startTime = null;
+let recordingCount = 0;
+let animFrame = null;
+
+const canvas = document.getElementById('waveCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+  canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function drawIdle() {
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(0,255,204,0.15)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = 0; x < W; x++) {
+    const y = H/2 + Math.sin(x * 0.05 + Date.now() * 0.001) * 4;
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  animFrame = requestAnimationFrame(drawIdle);
+}
+drawIdle();
+
+function drawWaveform(dataArray) {
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  ctx.clearRect(0, 0, W, H);
+
+  const sliceWidth = W / dataArray.length;
+  ctx.strokeStyle = isRecording ? '#ff3366' : '#00ffcc';
+  ctx.lineWidth = 1.5;
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = isRecording ? '#ff3366' : '#00ffcc';
+  ctx.beginPath();
+
+  for (let i = 0; i < dataArray.length; i++) {
+    const v = dataArray[i] / 128.0;
+    const y = v * H / 2;
+    i === 0 ? ctx.moveTo(0, y) : ctx.lineTo(i * sliceWidth, y);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+async function toggleRecording() {
+  if (!isRecording) {
+    await startRecording();
+  } else {
+    stopRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { sampleRate: 44100, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+
+    audioContext = new AudioContext({ sampleRate: 44100 });
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 2048;
+    const source = audioContext.createMediaStreamSource(stream);
+    source.connect(analyser);
+
+    mediaRecorder = new MediaRecorder(stream);
+    chunks = [];
+    mediaRecorder.ondataavailable = e => chunks.push(e.data);
+    mediaRecorder.onstop = saveRecording;
+    mediaRecorder.start();
+
+    isRecording = true;
+    startTime = Date.now();
+
+    const btn = document.getElementById('recordBtn');
+    btn.innerHTML = '<span class="rec-dot"></span>Kaydediliyor — Durdur';
+    btn.classList.add('recording');
+
+    setStatus('Kayıt alınıyor...', 'active');
+    startTimer();
+    cancelAnimationFrame(animFrame);
+    drawLoop();
+
+  } catch (err) {
+    setStatus('Mikrofon erişimi reddedildi: ' + err.message, 'error');
+  }
+}
+
+function drawLoop() {
+  if (!isRecording) return;
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+  analyser.getByteTimeDomainData(dataArray);
+  drawWaveform(dataArray);
+
+  // dB
+  const freqData = new Uint8Array(bufferLength);
+  analyser.getByteFrequencyData(freqData);
+  const avg = freqData.reduce((a,b) => a+b, 0) / freqData.length;
+  const db = Math.round(20 * Math.log10(avg / 255 + 0.0001));
+  document.getElementById('statDb').textContent = db;
+
+  // Peak freq
+  let maxIdx = 0;
+  for (let i = 1; i < freqData.length; i++) if (freqData[i] > freqData[maxIdx]) maxIdx = i;
+  const peakHz = Math.round(maxIdx * audioContext.sampleRate / analyser.fftSize);
+  document.getElementById('statFreq').textContent = peakHz > 20 ? peakHz : '—';
+
+  animFrame = requestAnimationFrame(drawLoop);
+}
+
+function stopRecording() {
+  if (mediaRecorder && isRecording) {
+    mediaRecorder.stop();
+    stream.getTracks().forEach(t => t.stop());
+    isRecording = false;
+    clearInterval(timerInterval);
+
+    const btn = document.getElementById('recordBtn');
+    btn.innerHTML = '● Yeni Kayıt Başlat';
+    btn.classList.remove('recording');
+    setStatus('Kaydediliyor...', 'active');
+
+    cancelAnimationFrame(animFrame);
+    drawIdle();
+  }
+}
+
+function saveRecording() {
+  const blob = new Blob(chunks, { type: 'audio/webm' });
+
+  // WebM → WAV dönüşümü için AudioContext kullan
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const arrayBuffer = e.target.result;
+    const offlineCtx = new OfflineAudioContext(1, 44100 * 30, 44100);
+    const decoded = await new AudioContext().decodeAudioData(arrayBuffer);
+
+    // WAV encode
+    const wavBuffer = audioBufferToWav(decoded);
+    const wavBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+    const sizeMB = (wavBlob.size / 1024 / 1024).toFixed(1);
+
+    recordingCount++;
+    const filename = `kayit_${recordingCount}_${new Date().toISOString().slice(11,19).replace(/:/g,'-')}.wav`;
+    const url = URL.createObjectURL(wavBlob);
+
+    addDownload(filename, sizeMB + ' MB', url);
+    setStatus(`Kayıt hazır: ${filename}`, 'active');
+  };
+  reader.readAsArrayBuffer(blob);
+}
+
+function audioBufferToWav(buffer) {
+  const numChannels = 1;
+  const sampleRate = buffer.sampleRate;
+  const samples = buffer.getChannelData(0);
+  const length = samples.length;
+  const arrayBuffer = new ArrayBuffer(44 + length * 2);
+  const view = new DataView(arrayBuffer);
+
+  function writeString(offset, str) {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  }
+
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + length * 2, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, 'data');
+  view.setUint32(40, length * 2, true);
+
+  for (let i = 0; i < length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+
+  return arrayBuffer;
+}
+
+function addDownload(name, size, url) {
+  const section = document.getElementById('downloadsSection');
+  section.style.display = 'block';
+
+  const item = document.createElement('div');
+  item.className = 'download-item';
+  item.innerHTML = `
+    <div class="download-info">
+      <div class="download-name">${name}</div>
+      <div class="download-size">${size} · WAV 44.1kHz mono</div>
+    </div>
+    <a class="download-btn" href="${url}" download="${name}">İndir</a>
+  `;
+  document.getElementById('downloads').prepend(item);
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const s = String(elapsed % 60).padStart(2, '0');
+    const timer = document.getElementById('timer');
+    timer.textContent = `${m}:${s}`;
+    timer.className = 'timer recording';
+  }, 1000);
+}
+
+function setStatus(msg, type = '') {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = 'status ' + type;
+}
+
+// Reset timer display on stop
+document.getElementById('recordBtn');
+</script>
+</body>
+</html>
