@@ -1,3 +1,4 @@
+import sys
 import numpy as np
 import scipy.io.wavfile as wav
 import scipy.signal as signal
@@ -5,7 +6,10 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
 SWEEP_FILE = "sweeps/sweep_sync.wav"
-RECORDED_FILE = "kayit_4_11-38-27.wav"
+if len(sys.argv) < 2:
+    print("Kullanım: python3 analyze.py <kayıt_dosyası>")
+    sys.exit(1)
+RECORDED_FILE = sys.argv[1]
 
 print("Dosyalar yükleniyor...")
 sr_sweep, sweep_raw = wav.read(SWEEP_FILE)
